@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Forced Oscillations & Resonance Lab</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+  
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 10px;
+  }
+  
+  .container {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    max-width: 1400px;
+    width: 100%;
+  }
+  
+  h1 {
+    text-align: center;
+    color: #2d3748;
+    margin-bottom: 20px;
+    font-size: 1.5rem;
+  }
+  
+  .main-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  
+  .left-panel, .right-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+  
+  .simulation-area {
+    border: 2px solid #cbd5e0;
+    border-radius: 8px;
+    background: #f7fafc;
+    padding: 15px;
+    height: 280px;
+    position: relative;
+  }
+  
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  
+  .controls-area {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 15px;
+    background: #edf2f7;
+    border-radius: 8px;
+  }
+  
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  
+  .control-label {
+    font-weight: 600;
+    color: #2d3748;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  .value-display {
+    background: #4299e1;
+    color: white;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    font-family: monospace;
+  }
+  
+  .resonant-display {
+    background: #9f7aea;
+    color: white;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    font-family: monospace;
+  }
+  
+  input[type="range"] {
+    width: 100%;
+    height: 8px;
+    border-radius: 5px;
+    background: #cbd5e0;
+    outline: none;
+    -webkit-appearance: none;
+  }
+  
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #4299e1;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  
+  input[type="range"]::-webkit-slider-thumb:hover {
+    background: #3182ce;
+    transform: scale(1.1);
+  }
+  
+  input[type="range"]:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  
+  .damping-slider-container {
+    position: relative;
+    padding-top: 20px;
+  }
+  
+  .damping-indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  
+  .damping-triangle {
+    width: 0;
+    height: 0;
+    border-left: 10px solid transparent;
+    border-right: 10px solid transparent;
+    transition: all 0.3s;
+  }
+  
+  .damping-triangle:nth-child(1) { border-bottom: 5px solid #0077bb; }
+  .damping-triangle:nth-child(2) { border-bottom: 10px solid #ee7733; }
+  .damping-triangle:nth-child(3) { border-bottom: 15px solid #009988; }
+  
+  .button-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  
+  button {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: white;
+  }
+  
+  button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  }
+  
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  
+  .btn-start { background: #48bb78; grid-column: span 2; }
+  .btn-reset { background: #f56565; }
+  .btn-plot { background: #ed8936; }
+  .btn-theory { background: #4299e1; }
+  .btn-zoom { background: #805ad5; }
+  .btn-clear { background: #e53e3e; }
+  
+  .btn-start:hover:not(:disabled) { background: #38a169; }
+  .btn-reset:hover:not(:disabled) { background: #e53e3e; }
+  .btn-plot:hover:not(:disabled) { background: #dd6b20; }
+  .btn-theory:hover:not(:disabled) { background: #3182ce; }
+  .btn-zoom:hover:not(:disabled) { background: #6b46c1; }
+  .btn-clear:hover:not(:disabled) { background: #c53030; }
+  
+  .btn-theory.active {
+    background: #2c5282;
+  }
+  
+  .btn-zoom.active {
+    background: #553c9a;
+  }
+  
+  .theory-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+  }
+  
+  .graph-area {
+    border: 2px solid #cbd5e0;
+    border-radius: 8px;
+    background: white;
+    padding: 15px;
+    height: 480px;
+    position: relative;
+  }
+  
+  .status-indicator {
+    text-align: center;
+    padding: 8px;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 0.85rem;
+  }
+  
+  .status-steady {
+    background: #d4edda;
+    color: #155724;
+  }
+  
+  .status-idle {
+    background: #e2e8f0;
+    color: #4a5568;
+  }
+  
+  .status-plotted {
+    background: #fff3cd;
+    color: #856404;
+  }
+  
+  .legend {
+    position: absolute;
+    top: 20px;
+    left: 80px;
+    background: rgba(255,255,255,0.95);
+    border: 1px solid #cbd5e0;
+    border-radius: 6px;
+    padding: 10px;
+    font-size: 0.75rem;
+    max-width: 180px;
+  }
+  
+  .legend-section {
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  
+  .legend-section:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+  }
+  
+  .legend-title {
+    font-weight: bold;
+    margin-bottom: 4px;
+    font-size: 0.7rem;
+    color: #4a5568;
+  }
+  
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 3px;
+    cursor: pointer;
+    padding: 2px;
+    border-radius: 3px;
+    transition: background 0.2s;
+  }
+  
+  .legend-item:hover {
+    background: #f7fafc;
+  }
+  
+  .legend-item.disabled {
+    opacity: 0.4;
+  }
+  
+  .legend-item.no-click {
+    cursor: default;
+  }
+  
+  .legend-checkbox {
+    width: 12px;
+    height: 12px;
+    border: 2px solid #cbd5e0;
+    border-radius: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  
+  .legend-checkbox.checked {
+    background: #4299e1;
+    border-color: #4299e1;
+  }
+  
+  .legend-checkbox.checked::after {
+    content: '✓';
+    color: white;
+    font-size: 9px;
+    font-weight: bold;
+  }
+  
+  .legend-line {
+    width: 20px;
+    height: 2px;
+    border-radius: 1px;
+    flex-shrink: 0;
+  }
+  
+  .legend-marker {
+    font-size: 14px;
+    line-height: 1;
+    font-weight: bold;
+    flex-shrink: 0;
+  }
+  
+  @media (max-width: 1024px) {
+    .main-layout {
+      grid-template-columns: 1fr;
+    }
+    
+    h1 {
+      font-size: 1.2rem;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Forced Oscillations & Resonance: Experimental Investigation</h1>
+  
+  <div class="main-layout">
+    <!-- Left Panel -->
+    <div class="left-panel">
+      <div class="simulation-area">
+        <canvas id="oscillator-canvas"></canvas>
+      </div>
+      
+      <div class="status-indicator" id="status">
+        Ready to start
+      </div>
+      
+      <div class="controls-area">
+        <div class="control-group">
+          <div class="control-label">
+            Natural Frequency f₀
+            <span class="resonant-display" id="natural-freq-display">1.00 Hz</span>
+          </div>
+        </div>
+        
+        <div class="control-group">
+          <div class="control-label">
+            Driving Frequency
+            <span class="value-display" id="freq-display">0.50 Hz</span>
+          </div>
+          <input type="range" id="freq-slider" min="0" max="100" value="42" step="1">
+        </div>
+        
+        <div class="control-group">
+          <div class="control-label">
+            Degree of Damping
+            <span class="value-display" id="damp-display">Level 1</span>
+          </div>
+          <div class="damping-slider-container">
+            <div class="damping-indicator">
+              <div class="damping-triangle"></div>
+              <div class="damping-triangle"></div>
+              <div class="damping-triangle"></div>
+            </div>
+            <input type="range" id="damp-slider" min="0" max="2" value="0" step="1">
+          </div>
+        </div>
+        
+        <div class="control-label">
+          Driver Amplitude
+          <span class="value-display" id="driver-amp-display">0.05 m</span>
+        </div>
+        
+        <div class="control-label">
+          Mass Amplitude
+          <span class="value-display" id="amp-display">-- m</span>
+        </div>
+        
+        <div class="button-group">
+          <button class="btn-start" id="btn-start">Turn on oscillator</button>
+          <button class="btn-plot" id="btn-plot" disabled>Plot this point</button>
+          <button class="btn-reset" id="btn-reset">Reset motion</button>
+        </div>
+        
+        <div class="legend-title" style="margin-top: 8px;">Theoretical Curves</div>
+        <div class="theory-buttons">
+          <button class="btn-theory" id="btn-theory-1">Level 1</button>
+          <button class="btn-theory" id="btn-theory-2">Level 2</button>
+          <button class="btn-theory" id="btn-theory-3">Level 3</button>
+        </div>
+        
+        <div class="button-group" style="margin-top: 4px;">
+          <button class="btn-zoom" id="btn-zoom">Zoom: 0.8-1.2 Hz</button>
+          <button class="btn-clear" id="btn-clear">Reinitialise simulation</button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Right Panel -->
+    <div class="right-panel">
+      <div class="graph-area">
+        <canvas id="graph-canvas"></canvas>
+        <div class="legend" id="legend"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Physical constants
+const NATURAL_FREQ = 1.0;
+const OMEGA_0 = 2 * Math.PI * NATURAL_FREQ;
+const MASS = 0.5;
+const SPRING_K = MASS * OMEGA_0 * OMEGA_0;
+const DRIVER_AMP = 0.05;
+
+const DAMPING_LEVELS = [
+  { b: 0.08, label: 'Level 1 (Lowest)' },
+  { b: 0.15, label: 'Level 2 (Medium)' },
+  { b: 0.40, label: 'Level 3 (Higher)' }
+];
+
+const COLORS = ['#0077bb', '#ee7733', '#009988'];
+const FIXED_MAX_AMP = 2.2;
+
+let state = {
+  running: false,
+  time: 0,
+  position: 0,
+  velocity: 0,
+  driverPos: 0,
+  steadyState: false,
+  drivingFreq: 0.5,
+  dampingLevel: 0,
+  steadyAmplitude: 0,
+  dataPoints: [[], [], []],
+  showTheory: [false, false, false],
+  datasetVisible: [true, true, true],
+  zoomMode: false,
+  minFreq: 0.0,
+  maxFreq: 1.2
+};
+
+const freqSlider = document.getElementById('freq-slider');
+const dampSlider = document.getElementById('damp-slider');
+const freqDisplay = document.getElementById('freq-display');
+const dampDisplay = document.getElementById('damp-display');
+const ampDisplay = document.getElementById('amp-display');
+const driverAmpDisplay = document.getElementById('driver-amp-display');
+const naturalFreqDisplay = document.getElementById('natural-freq-display');
+const statusDiv = document.getElementById('status');
+const btnStart = document.getElementById('btn-start');
+const btnReset = document.getElementById('btn-reset');
+const btnPlot = document.getElementById('btn-plot');
+const btnTheory1 = document.getElementById('btn-theory-1');
+const btnTheory2 = document.getElementById('btn-theory-2');
+const btnTheory3 = document.getElementById('btn-theory-3');
+const btnZoom = document.getElementById('btn-zoom');
+const btnClear = document.getElementById('btn-clear');
+
+const oscCanvas = document.getElementById('oscillator-canvas');
+const graphCanvas = document.getElementById('graph-canvas');
+const oscCtx = oscCanvas.getContext('2d');
+const graphCtx = graphCanvas.getContext('2d');
+
+function setupCanvas(canvas) {
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * window.devicePixelRatio;
+  canvas.height = rect.height * window.devicePixelRatio;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+  return { width: rect.width, height: rect.height };
+}
+
+let oscSize = setupCanvas(oscCanvas);
+let graphSize = setupCanvas(graphCanvas);
+
+window.addEventListener('resize', () => {
+  oscSize = setupCanvas(oscCanvas);
+  graphSize = setupCanvas(graphCanvas);
+  drawGraph();
+});
+
+freqSlider.addEventListener('input', (e) => {
+  const normalized = e.target.value / 100;
+  state.drivingFreq = state.minFreq + normalized * (state.maxFreq - state.minFreq);
+  freqDisplay.textContent = state.drivingFreq.toFixed(2) + ' Hz';
+  drawGraph();
+});
+
+dampSlider.addEventListener('input', (e) => {
+  state.dampingLevel = parseInt(e.target.value);
+  dampDisplay.textContent = DAMPING_LEVELS[state.dampingLevel].label;
+  drawGraph();
+});
+
+btnStart.addEventListener('click', startOscillator);
+btnReset.addEventListener('click', resetMotion);
+btnPlot.addEventListener('click', plotPoint);
+btnTheory1.addEventListener('click', () => toggleTheory(0));
+btnTheory2.addEventListener('click', () => toggleTheory(1));
+btnTheory3.addEventListener('click', () => toggleTheory(2));
+btnZoom.addEventListener('click', toggleZoom);
+btnClear.addEventListener('click', () => location.reload());
+
+function startOscillator() {
+  state.running = true;
+  state.time = 0;
+  state.position = 0;
+  state.velocity = 0;
+  state.driverPos = 0;
+  state.steadyState = false;
+  state.steadyAmplitude = 0;
+  
+  freqSlider.disabled = true;
+  dampSlider.disabled = true;
+  btnStart.disabled = true;
+  btnPlot.disabled = true;
+  
+  statusDiv.textContent = 'Oscillator running...';
+  statusDiv.className = 'status-indicator';
+  ampDisplay.textContent = '-- m';
+  
+  if (!animationId) animate();
+}
+
+function resetMotion() {
+  state.running = false;
+  state.time = 0;
+  state.position = 0;
+  state.velocity = 0;
+  state.driverPos = 0;
+  state.steadyState = false;
+  state.steadyAmplitude = 0;
+  
+  freqSlider.disabled = false;
+  dampSlider.disabled = false;
+  btnStart.disabled = false;
+  btnPlot.disabled = true;
+  
+  statusDiv.textContent = 'Ready to start';
+  statusDiv.className = 'status-indicator status-idle';
+  ampDisplay.textContent = '-- m';
+  
+  drawOscillator();
+}
+
+function plotPoint() {
+  const point = {
+    freq: state.drivingFreq,
+    amp: state.steadyAmplitude
+  };
+  state.dataPoints[state.dampingLevel].push(point);
+  drawGraph();
+  
+  statusDiv.textContent = 'Point plotted. Press "Reset motion" before next measurement.';
+  statusDiv.className = 'status-indicator status-plotted';
+}
+
+function toggleTheory(level) {
+  state.showTheory[level] = !state.showTheory[level];
+  updateTheoryButtons();
+  drawGraph();
+}
+
+function updateTheoryButtons() {
+  btnTheory1.classList.toggle('active', state.showTheory[0]);
+  btnTheory2.classList.toggle('active', state.showTheory[1]);
+  btnTheory3.classList.toggle('active', state.showTheory[2]);
+}
+
+function toggleZoom() {
+  state.zoomMode = !state.zoomMode;
+  if (state.zoomMode) {
+    state.minFreq = 0.8;
+    state.maxFreq = 1.2;
+    btnZoom.classList.add('active');
+  } else {
+    state.minFreq = 0.0;
+    state.maxFreq = 1.2;
+    btnZoom.classList.remove('active');
+  }
+  
+  const currentFreq = state.drivingFreq;
+  if (currentFreq < state.minFreq) state.drivingFreq = state.minFreq;
+  if (currentFreq > state.maxFreq) state.drivingFreq = state.maxFreq;
+  
+  const normalized = (state.drivingFreq - state.minFreq) / (state.maxFreq - state.minFreq);
+  freqSlider.value = normalized * 100;
+  freqDisplay.textContent = state.drivingFreq.toFixed(2) + ' Hz';
+  
+  drawGraph();
+}
+
+function toggleDataset(level) {
+  state.datasetVisible[level] = !state.datasetVisible[level];
+  drawGraph();
+}
+
+function simulate(dt) {
+  if (!state.running) return;
+  
+  const b = DAMPING_LEVELS[state.dampingLevel].b;
+  const omega_d = 2 * Math.PI * state.drivingFreq;
+  
+  const effectiveDt = state.steadyState ? dt : dt * 3.0;
+  
+  state.driverPos = DRIVER_AMP * Math.sin(omega_d * state.time);
+  
+  const driverDisplacement = state.driverPos;
+  const F_drive = SPRING_K * driverDisplacement;
+  const F_damp = -b * state.velocity;
+  const F_spring = -SPRING_K * state.position;
+  const F_total = F_drive + F_damp + F_spring;
+  
+  const acceleration = F_total / MASS;
+  state.velocity += acceleration * effectiveDt;
+  state.position += state.velocity * effectiveDt;
+  
+  state.time += effectiveDt;
+  
+  if (state.time > 0.33 && !state.steadyState) {
+    state.steadyState = true;
+    calculateSteadyAmplitude();
+    btnPlot.disabled = false;
+    statusDiv.textContent = 'Select "Plot this point" to plot it on the graph';
+    statusDiv.className = 'status-indicator status-steady';
+  }
+}
+
+function calculateSteadyAmplitude() {
+  const b = DAMPING_LEVELS[state.dampingLevel].b;
+  const omega_d = 2 * Math.PI * state.drivingFreq;
+  const F0_over_m = OMEGA_0 * OMEGA_0 * DRIVER_AMP;
+  
+  const term1 = (OMEGA_0 * OMEGA_0 - omega_d * omega_d);
+  const term2 = (b / MASS * omega_d);
+  const denominator = Math.sqrt(term1 * term1 + term2 * term2);
+  
+  state.steadyAmplitude = F0_over_m / denominator;
+  ampDisplay.textContent = state.steadyAmplitude.toFixed(3) + ' m';
+}
+
+let animationId = null;
+let lastTime = performance.now();
+
+function animate() {
+  const currentTime = performance.now();
+  const dt = Math.min((currentTime - lastTime) / 1000, 0.02);
+  lastTime = currentTime;
+  
+  if (state.running) {
+    const steps = 5;
+    for (let i = 0; i < steps; i++) {
+      simulate(dt / steps);
+    }
+  }
+  
+  drawOscillator();
+  animationId = requestAnimationFrame(animate);
+}
+
+function drawOscillator() {
+  oscCtx.clearRect(0, 0, oscSize.width, oscSize.height);
+  
+  const tableY = oscSize.height * 0.65;
+  const tableHeight = 15;
+  const restX = oscSize.width * 0.5;
+  const massSize = 40;
+  const driverX = oscSize.width * 0.15;
+  const driverWidth = 15;
+  
+  const scaleFactor = 80;
+  const massDisplacement = state.position * scaleFactor;
+  const driverDisplacement = state.driverPos * scaleFactor;
+  
+  oscCtx.fillStyle = '#a0aec0';
+  oscCtx.fillRect(0, tableY, oscSize.width, tableHeight);
+  
+  oscCtx.strokeStyle = '#718096';
+  oscCtx.lineWidth = 1;
+  for (let i = 0; i < oscSize.width; i += 20) {
+    oscCtx.beginPath();
+    oscCtx.moveTo(i, tableY);
+    oscCtx.lineTo(i + 10, tableY + tableHeight);
+    oscCtx.stroke();
+  }
+  
+  const massX = restX + massDisplacement;
+  const massY = tableY - massSize;
+  
+  const currentDriverX = driverX + driverDisplacement;
+  const driverHeight = massSize;
+  oscCtx.fillStyle = '#4a5568';
+  oscCtx.fillRect(currentDriverX - driverWidth / 2, tableY - driverHeight, driverWidth, driverHeight);
+  
+  oscCtx.strokeStyle = '#718096';
+  oscCtx.lineWidth = 1;
+  oscCtx.setLineDash([3, 3]);
+  oscCtx.beginPath();
+  oscCtx.moveTo(driverX, massY - 20);
+  oscCtx.lineTo(driverX, tableY);
+  oscCtx.stroke();
+  oscCtx.setLineDash([]);
+  
+  const springStart = currentDriverX;
+  const springEnd = massX - massSize / 2;
+  const springY = massY + massSize / 2;
+  
+  const coils = 14;
+  const amplitude = 10;
+  
+  oscCtx.strokeStyle = '#2d3748';
+  oscCtx.lineWidth = 2.5;
+  oscCtx.beginPath();
+  oscCtx.moveTo(springStart, springY);
+  
+  for (let i = 0; i <= coils; i++) {
+    const x = springStart + (springEnd - springStart) * (i / coils);
+    const y = springY + (i % 2 === 0 ? amplitude : -amplitude);
+    oscCtx.lineTo(x, y);
+  }
+  oscCtx.lineTo(springEnd, springY);
+  oscCtx.stroke();
+  
+  oscCtx.strokeStyle = '#9f7aea';
+  oscCtx.lineWidth = 2;
+  oscCtx.setLineDash([4, 4]);
+  oscCtx.beginPath();
+  oscCtx.moveTo(restX, massY - 20);
+  oscCtx.lineTo(restX, tableY);
+  oscCtx.stroke();
+  oscCtx.setLineDash([]);
+  
+  oscCtx.fillStyle = state.running ? '#48bb78' : '#cbd5e0';
+  oscCtx.fillRect(massX - massSize / 2, massY, massSize, massSize);
+  
+  oscCtx.strokeStyle = '#2d3748';
+  oscCtx.lineWidth = 2;
+  oscCtx.strokeRect(massX - massSize / 2, massY, massSize, massSize);
+  
+  if (state.steadyState && state.steadyAmplitude > 0) {
+    const ampScale = state.steadyAmplitude * scaleFactor;
+    
+    oscCtx.strokeStyle = '#ee7733';
+    oscCtx.lineWidth = 2;
+    oscCtx.setLineDash([4, 4]);
+    oscCtx.beginPath();
+    oscCtx.moveTo(restX + ampScale, massY - 20);
+    oscCtx.lineTo(restX + ampScale, tableY);
+    oscCtx.stroke();
+    
+    oscCtx.beginPath();
+    oscCtx.moveTo(restX - ampScale, massY - 20);
+    oscCtx.lineTo(restX - ampScale, tableY);
+    oscCtx.stroke();
+    oscCtx.setLineDash([]);
+    
+    oscCtx.strokeStyle = '#e53e3e';
+    oscCtx.lineWidth = 2;
+    oscCtx.beginPath();
+    oscCtx.moveTo(restX, massY - 30);
+    oscCtx.lineTo(restX + ampScale, massY - 30);
+    oscCtx.stroke();
+    
+    oscCtx.beginPath();
+    oscCtx.moveTo(restX, massY - 30);
+    oscCtx.lineTo(restX + 5, massY - 35);
+    oscCtx.moveTo(restX, massY - 30);
+    oscCtx.lineTo(restX + 5, massY - 25);
+    oscCtx.moveTo(restX + ampScale, massY - 30);
+    oscCtx.lineTo(restX + ampScale - 5, massY - 35);
+    oscCtx.moveTo(restX + ampScale, massY - 30);
+    oscCtx.lineTo(restX + ampScale - 5, massY - 25);
+    oscCtx.stroke();
+    
+    oscCtx.fillStyle = '#e53e3e';
+    oscCtx.font = 'bold 11px sans-serif';
+    oscCtx.textAlign = 'center';
+    oscCtx.fillText('A', restX + ampScale / 2, massY - 35);
+  }
+  
+  oscCtx.fillStyle = '#2d3748';
+  oscCtx.font = '11px sans-serif';
+  oscCtx.textAlign = 'center';
+  oscCtx.fillText('Driver', currentDriverX, tableY + 30);
+  oscCtx.fillText('Mass', massX, tableY + 30);
+  
+  oscCtx.fillStyle = '#9f7aea';
+  oscCtx.font = 'bold 10px sans-serif';
+  oscCtx.fillText('Equilibrium', restX, massY - 25);
+}
+
+function drawGraph() {
+  graphCtx.clearRect(0, 0, graphSize.width, graphSize.height);
+  
+  const padding = 60;
+  const plotWidth = graphSize.width - 2 * padding;
+  const plotHeight = graphSize.height - 2 * padding;
+  
+  const minFreq = state.minFreq;
+  const maxFreq = state.maxFreq;
+  const maxAmp = FIXED_MAX_AMP;
+  
+  graphCtx.strokeStyle = '#2d3748';
+  graphCtx.lineWidth = 2;
+  graphCtx.beginPath();
+  graphCtx.moveTo(padding, padding);
+  graphCtx.lineTo(padding, graphSize.height - padding);
+  graphCtx.lineTo(graphSize.width - padding, graphSize.height - padding);
+  graphCtx.stroke();
+  
+  graphCtx.fillStyle = '#2d3748';
+  graphCtx.font = 'bold 13px sans-serif';
+  graphCtx.textAlign = 'center';
+  graphCtx.fillText('Driving Frequency (Hz)', graphSize.width / 2, graphSize.height - 10);
+  
+  graphCtx.save();
+  graphCtx.translate(15, graphSize.height / 2);
+  graphCtx.rotate(-Math.PI / 2);
+  graphCtx.fillText('Amplitude of driven system (m)', 0, 0);
+  graphCtx.restore();
+  
+  graphCtx.strokeStyle = '#e2e8f0';
+  graphCtx.lineWidth = 1;
+  const numFreqDivs = state.zoomMode ? 4 : 6;
+  for (let i = 0; i <= numFreqDivs; i++) {
+    const x = padding + (plotWidth * i) / numFreqDivs;
+    graphCtx.beginPath();
+    graphCtx.moveTo(x, padding);
+    graphCtx.lineTo(x, graphSize.height - padding);
+    graphCtx.stroke();
+    
+    const freq = minFreq + (maxFreq - minFreq) * (i / numFreqDivs);
+    graphCtx.fillStyle = '#718096';
+    graphCtx.font = '11px sans-serif';
+    graphCtx.textAlign = 'center';
+    graphCtx.fillText(freq.toFixed(2), x, graphSize.height - padding + 18);
+  }
+  
+  const numAmpDivs = 11;
+  for (let i = 0; i <= numAmpDivs; i++) {
+    const y = graphSize.height - padding - (plotHeight * i) / numAmpDivs;
+    graphCtx.strokeStyle = '#e2e8f0';
+    graphCtx.beginPath();
+    graphCtx.moveTo(padding, y);
+    graphCtx.lineTo(graphSize.width - padding, y);
+    graphCtx.stroke();
+    
+    const amp = maxAmp * (i / numAmpDivs);
+    graphCtx.fillStyle = '#718096';
+    graphCtx.font = '11px sans-serif';
+    graphCtx.textAlign = 'right';
+    graphCtx.fillText(amp.toFixed(2), padding - 8, y + 4);
+  }
+  
+  if (NATURAL_FREQ >= minFreq && NATURAL_FREQ <= maxFreq) {
+    const resonantX = padding + ((NATURAL_FREQ - minFreq) / (maxFreq - minFreq)) * plotWidth;
+    graphCtx.strokeStyle = '#9f7aea';
+    graphCtx.lineWidth = 2;
+    graphCtx.setLineDash([8, 4]);
+    graphCtx.beginPath();
+    graphCtx.moveTo(resonantX, padding);
+    graphCtx.lineTo(resonantX, graphSize.height - padding);
+    graphCtx.stroke();
+    graphCtx.setLineDash([]);
+    
+    graphCtx.fillStyle = '#9f7aea';
+    graphCtx.font = 'bold 11px sans-serif';
+    graphCtx.textAlign = 'center';
+    graphCtx.fillText('f₀', resonantX, padding - 5);
+  }
+  
+  if (state.drivingFreq >= minFreq && state.drivingFreq <= maxFreq) {
+    const guideX = padding + ((state.drivingFreq - minFreq) / (maxFreq - minFreq)) * plotWidth;
+    graphCtx.strokeStyle = '#cbd5e0';
+    graphCtx.lineWidth = 2;
+    graphCtx.setLineDash([5, 5]);
+    graphCtx.beginPath();
+    graphCtx.moveTo(guideX, padding);
+    graphCtx.lineTo(guideX, graphSize.height - padding);
+    graphCtx.stroke();
+    graphCtx.setLineDash([]);
+  }
+  
+  for (let level = 0; level < 3; level++) {
+    if (!state.showTheory[level]) continue;
+    
+    const b = DAMPING_LEVELS[level].b;
+    const F0_over_m = OMEGA_0 * OMEGA_0 * DRIVER_AMP;
+    
+    graphCtx.strokeStyle = COLORS[level];
+    graphCtx.globalAlpha = 0.4;
+    graphCtx.lineWidth = 2;
+    graphCtx.beginPath();
+    
+    let started = false;
+    for (let i = 0; i <= 200; i++) {
+      const freq = minFreq + (maxFreq - minFreq) * (i / 200);
+      const omega_d = 2 * Math.PI * freq;
+      
+      const term1 = (OMEGA_0 * OMEGA_0 - omega_d * omega_d);
+      const term2 = (b / MASS * omega_d);
+      const denominator = Math.sqrt(term1 * term1 + term2 * term2);
+      const amp = F0_over_m / denominator;
+      
+      const x = padding + ((freq - minFreq) / (maxFreq - minFreq)) * plotWidth;
+      const y = graphSize.height - padding - (amp / maxAmp) * plotHeight;
+      
+      if (y >= padding && y <= graphSize.height - padding) {
+        if (!started) {
+          graphCtx.moveTo(x, y);
+          started = true;
+        } else {
+          graphCtx.lineTo(x, y);
+        }
+      }
+    }
+    graphCtx.stroke();
+    graphCtx.globalAlpha = 1.0;
+  }
+  
+  for (let level = 0; level < 3; level++) {
+    const points = state.dataPoints[level];
+    
+    if (points.length === 0 || !state.datasetVisible[level]) continue;
+    
+    points.forEach(point => {
+      if (point.freq < minFreq || point.freq > maxFreq) return;
+      
+      const x = padding + ((point.freq - minFreq) / (maxFreq - minFreq)) * plotWidth;
+      const y = graphSize.height - padding - (point.amp / maxAmp) * plotHeight;
+      
+      const crossSize = 4.8;
+      
+      graphCtx.strokeStyle = COLORS[level];
+      graphCtx.lineWidth = 2;
+      
+      graphCtx.beginPath();
+      graphCtx.moveTo(x - crossSize, y - crossSize);
+      graphCtx.lineTo(x + crossSize, y + crossSize);
+      graphCtx.moveTo(x + crossSize, y - crossSize);
+      graphCtx.lineTo(x - crossSize, y + crossSize);
+      graphCtx.stroke();
+    });
+  }
+  
+  updateLegend();
+}
+
+function updateLegend() {
+  const legend = document.getElementById('legend');
+  legend.innerHTML = '';
+  
+  const datasetsSection = document.createElement('div');
+  datasetsSection.className = 'legend-section';
+  
+  const datasetsTitle = document.createElement('div');
+  datasetsTitle.className = 'legend-title';
+  datasetsTitle.textContent = 'DATASETS';
+  datasetsSection.appendChild(datasetsTitle);
+  
+  for (let level = 0; level < 3; level++) {
+    if (state.dataPoints[level].length > 0) {
+      const item = document.createElement('div');
+      item.className = 'legend-item';
+      if (!state.datasetVisible[level]) {
+        item.classList.add('disabled');
+      }
+      item.onclick = () => toggleDataset(level);
+      
+      const checkbox = document.createElement('div');
+      checkbox.className = 'legend-checkbox';
+      if (state.datasetVisible[level]) {
+        checkbox.classList.add('checked');
+      }
+      
+      const marker = document.createElement('span');
+      marker.className = 'legend-marker';
+      marker.style.color = COLORS[level];
+      marker.textContent = '×';
+      
+      const label = document.createElement('span');
+      label.textContent = DAMPING_LEVELS[level].label;
+      
+      item.appendChild(checkbox);
+      item.appendChild(marker);
+      item.appendChild(label);
+      datasetsSection.appendChild(item);
+    }
+  }
+  
+  if (datasetsSection.children.length > 1) {
+    legend.appendChild(datasetsSection);
+  }
+  
+  let hasTheory = false;
+  for (let i = 0; i < 3; i++) {
+    if (state.showTheory[i]) hasTheory = true;
+  }
+  
+  if (hasTheory) {
+    const theorySection = document.createElement('div');
+    theorySection.className = 'legend-section';
+    
+    const theoryTitle = document.createElement('div');
+    theoryTitle.className = 'legend-title';
+    theoryTitle.textContent = 'THEORY';
+    theorySection.appendChild(theoryTitle);
+    
+    for (let level = 0; level < 3; level++) {
+      if (!state.showTheory[level]) continue;
+      
+      const item = document.createElement('div');
+      item.className = 'legend-item no-click';
+      
+      const line = document.createElement('div');
+      line.className = 'legend-line';
+      line.style.backgroundColor = COLORS[level];
+      line.style.opacity = '0.5';
+      
+      const label = document.createElement('span');
+      label.textContent = DAMPING_LEVELS[level].label;
+      
+      item.appendChild(line);
+      item.appendChild(label);
+      theorySection.appendChild(item);
+    }
+    
+    legend.appendChild(theorySection);
+  }
+  
+  const f0Section = document.createElement('div');
+  f0Section.className = 'legend-section';
+  
+  const f0Item = document.createElement('div');
+  f0Item.className = 'legend-item no-click';
+  
+  const f0Line = document.createElement('div');
+  f0Line.style.width = '20px';
+  f0Line.style.height = '2px';
+  f0Line.style.background = 'repeating-linear-gradient(to right, #9f7aea 0, #9f7aea 6px, transparent 6px, transparent 10px)';
+  
+  const f0Label = document.createElement('span');
+  f0Label.textContent = 'f₀ (resonant frequency)';
+  
+  f0Item.appendChild(f0Line);
+  f0Item.appendChild(f0Label);
+  f0Section.appendChild(f0Item);
+  
+  legend.appendChild(f0Section);
+}
+
+naturalFreqDisplay.textContent = NATURAL_FREQ.toFixed(2) + ' Hz';
+driverAmpDisplay.textContent = DRIVER_AMP.toFixed(2) + ' m';
+freqDisplay.textContent = state.drivingFreq.toFixed(2) + ' Hz';
+drawOscillator();
+drawGraph();
+animate();
+</script>
+
+</body>
+</html>
